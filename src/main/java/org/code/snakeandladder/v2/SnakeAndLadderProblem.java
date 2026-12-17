@@ -24,51 +24,60 @@ class SnakeAndLadderGame {
     }
 
     public void startGame() {
-        boolean continuePlaying = true;
+        boolean gameOver = false;
+        while (!gameOver) {
+            Player player = getCurrentPlayer();
 
-        while (continuePlaying) {
-            Player currentPlayer = players[turn];
-            System.out.println("Turn is of Player : " + currentPlayer.getName());
-            int diceValue = currentPlayer.rollDice();
-            System.out.println(currentPlayer.getName() + " rolled dice and got a " + diceValue);
-            int currPosition  = currentPlayer.getPosition();
+            playTurn(player);
 
-            // validating first before adding the dice logic if the currPosition + diceValue is going beyong finalPosition
-            // if yes, then we ignore the dice value
-            // if no, then we add the dice value.
-
-            if (currPosition + diceValue <= board.getFinalPosition()) {
-                currPosition += diceValue;
-                currentPlayer.setPosition(currPosition);
-
-                // check if any snakes is there
-                Integer tailPosition = board.getSnakeOnCurrentPosition(currPosition);
-                // check if any ladder is there
-                Integer ladderEndPosition = board.getLadderOnCurrentPosition(currPosition);
-                if (tailPosition != null) {
-                    System.out.println("<<<<<<<< Opps !!! we got a snake from " + currPosition + " to " + tailPosition + " >>>>>>>>>");
-                    currPosition = tailPosition;
-                    currentPlayer.setPosition(currPosition);
-                } else if (ladderEndPosition != null) {
-                    System.out.println("=========Yaeeee !!! we got a ladder from " + currPosition + " to " + ladderEndPosition + " =============");
-                    currPosition = ladderEndPosition;
-                    currentPlayer.setPosition(currPosition);
-                }
+            if (checkIfPlayerIsWinner(player)) {
+                displayWinner(player);
+                gameOver = true;
             } else {
-                System.out.println("----Ignoring dice value " + diceValue + "  for the player : " + currentPlayer.getName() +
-                        "as it going beyond final position " + board.getFinalPosition() + " ----");
+                switchTurn();
             }
-            currentPlayer.printCurrPosition();
-            continuePlaying = !checkIfPlayerIsWinner(currentPlayer);
-
-            if (!continuePlaying) {
-                displayWinner(currentPlayer);
-                break;
-            }
-            turn = (turn + 1) % players.length;
-            System.out.println();
         }
     }
+
+    private void playTurn(Player player) {
+        int diceValue = dice.roll();
+        int nextPosition = calculateNextPosition(player, diceValue);
+
+        player.setPosition(nextPosition);
+    }
+
+    private void switchTurn() {
+        turn = (turn + 1) % players.length;
+    }
+
+    private Player getCurrentPlayer() {
+        return players[turn];
+    }
+
+    private int calculateNextPosition(Player player, int diceValue) {
+        int currPosition = player.getPosition();
+        if (currPosition + diceValue <= board.getFinalPosition()) {
+            currPosition += diceValue;
+
+            // check if any snakes is there
+            Integer tailPosition = board.getSnakeOnCurrentPosition(currPosition);
+            // check if any ladder is there
+            Integer ladderEndPosition = board.getLadderOnCurrentPosition(currPosition);
+            if (tailPosition != null) {
+                System.out.println("<<<<<<<< Opps !!! we got a snake from " + currPosition + " to " + tailPosition + " >>>>>>>>>");
+                currPosition = tailPosition;
+            } else if (ladderEndPosition != null) {
+                System.out.println("=========Yaeeee !!! we got a ladder from " + currPosition + " to " + ladderEndPosition + " =============");
+                currPosition = ladderEndPosition;
+            }
+            return currPosition;
+        } else {
+            System.out.println("----Ignoring dice value " + diceValue + "  for the player : " +
+                    player.getName() + "as it going beyond final position " + board.getFinalPosition() + " ----");
+            return player.getPosition();
+        }
+    }
+
 
     private void displayWinner(Player player) {
         System.out.println("~~~~~~~~~~~~~~~ Huraay !!!!!, The winner of the game is :" + player.getName() + " ~~~~~~~~~~~~~~~~~~~~");
@@ -144,12 +153,10 @@ class Board {
 class Player {
     private final String name;
     private int position;
-    private final Dice dice;
 
     public Player(String name, final Dice dice) {
         this.name = name;
         this.position = 1;
-        this.dice = dice;
     }
 
     public String getName() {
@@ -166,10 +173,6 @@ class Player {
 
     public void printCurrPosition() {
         System.out.println(name + " is now on cell no : " + position);
-    }
-
-    public int rollDice() {
-        return dice.roll();
     }
 }
 
